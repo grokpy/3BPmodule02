@@ -1,5 +1,5 @@
 import state from './state.js';
-import { isAdjacent } from './utils.js';
+import { isAdjacent, getTileFromEvent } from './utils.js';
 import { updateScoreDisplay, updateTaskDisplay } from './ui.js';
 import {
     handleBonusTileAction,
@@ -10,21 +10,14 @@ import {
 import { checkTaskCompletion } from './tasks.js';
 import { canvas } from './game.js';
 import { initBoard, swapTiles, dropTiles, fillBoard } from './board.js';
-import { render } from './render.js'; // Добавлен импорт render
+import { render } from './render.js';
 
 export function handleTouchStart(event) {
     if (state.isProcessing) return;
     event.preventDefault();
-    if (!canvas) {
-        console.error('Canvas is undefined in handleTouchStart');
-        return;
-    }
-    const rect = canvas.getBoundingClientRect();
-    const x = event.touches[0].clientX - rect.left;
-    const y = event.touches[0].clientY - rect.top;
-    const col = Math.floor(x / state.TILE_SIZE);
-    const row = Math.floor(y / state.TILE_SIZE);
-    if (row < 0 || row >= state.GRID_HEIGHT || col < 0 || col >= state.GRID_WIDTH || !state.board[row]?.[col]) return;
+    const tile = getTileFromEvent(event, canvas, state, true);
+    if (!tile) return;
+    const { row, col } = tile;
 
     state.touchStartTile = { row, col };
     state.touchMoved = false;
@@ -41,16 +34,7 @@ export function handleTouchMove(event) {
 export function handleTouchEnd(event) {
     if (!state.touchStartTile) return;
     event.preventDefault();
-    if (!canvas) {
-        console.error('Canvas is undefined in handleTouchEnd');
-        return;
-    }
-    const rect = canvas.getBoundingClientRect();
-    const x = event.changedTouches[0].clientX - rect.left;
-    const y = event.changedTouches[0].clientY - rect.top;
-    const col = Math.floor(x / state.TILE_SIZE);
-    const row = Math.floor(y / state.TILE_SIZE);
-
+    const tile = getTileFromEvent(event, canvas, state, true);
     if (!state.touchMoved) {
         const tile = state.board[state.touchStartTile.row][state.touchStartTile.col];
         if (tile.bonusType === 'horizontal_arrow' || tile.bonusType === 'vertical_arrow') {
@@ -69,9 +53,10 @@ export function handleTouchEnd(event) {
                 render();
             });
         }
-    } else if (row >= 0 && row < state.GRID_HEIGHT && col >= 0 && col < state.GRID_WIDTH && state.board[row]?.[col]) {
+    } else if (tile) {
         const sr = state.touchStartTile.row;
         const sc = state.touchStartTile.col;
+        const { row, col } = tile;
         if (isAdjacent(sr, sc, row, col)) {
             state.isProcessing = true;
             state.movesLeft--;
@@ -121,22 +106,15 @@ export function handleTouchEnd(event) {
 
 export function handleDoubleClick(event) {
     if (state.isProcessing) return;
-    if (!canvas) {
-        console.error('Canvas is undefined in handleDoubleClick');
-        return;
-    }
-    const rect = canvas.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-    const col = Math.floor(x / state.TILE_SIZE);
-    const row = Math.floor(y / state.TILE_SIZE);
-    if (row < 0 || row >= state.GRID_HEIGHT || col < 0 || col >= state.GRID_WIDTH || !state.board[row]?.[col]) return;
+    const tile = getTileFromEvent(event, canvas, state);
+    if (!tile) return;
+    const { row, col } = tile;
 
-    const tile = state.board[row][col];
-    if (tile.bonusType === 'horizontal_arrow' || tile.bonusType === 'vertical_arrow') {
+    const tileData = state.board[row][col];
+    if (tileData.bonusType === 'horizontal_arrow' || tileData.bonusType === 'vertical_arrow') {
         state.isProcessing = true;
         handleBonusTileAction(
-            row, col, tile.bonusType,
+            row, col, tileData.bonusType,
             render,
             (...args) => checkTaskCompletion(initBoard, updateTaskDisplay, updateScoreDisplay, render),
             dropTiles,
@@ -151,16 +129,9 @@ export function handleDoubleClick(event) {
 
 export function handleClick(event) {
     if (state.isProcessing) return;
-    if (!canvas) {
-        console.error('Canvas is undefined in handleClick');
-        return;
-    }
-    const rect = canvas.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-    const col = Math.floor(x / state.TILE_SIZE);
-    const row = Math.floor(y / state.TILE_SIZE);
-    if (row < 0 || row >= state.GRID_HEIGHT || col < 0 || col >= state.GRID_WIDTH || !state.board[row]?.[col]) return;
+    const tile = getTileFromEvent(event, canvas, state);
+    if (!tile) return;
+    const { row, col } = tile;
 
     if (!state.selectedTile) {
         state.selectedTile = { row, col };
