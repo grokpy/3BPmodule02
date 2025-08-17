@@ -1,7 +1,6 @@
 import state from './state.js';
 import { validateBoard } from './utils.js';
 import { updateScoreDisplay, updateTaskDisplay } from './ui.js';
-import { showNotification } from './ui.js';
 
 /**
  * Проверка матчей на поле.
@@ -136,10 +135,26 @@ export async function handleMatches(render, checkTaskCompletion, dropTiles, fill
                     bonusType = 'vertical_arrow';
                     bonusPos = match.positions.sort((a, b) => b.col - a.col)[0];
                 }
-            } else if (match.length >= 5 && match.direction === 'l-shaped' && !bonusStarPlaced) {
-                bonusType = 'bonus_star';
-                bonusPos = match.intersection;
-                bonusStarPlaced = true;
+            } else if (match.length >= 5) {
+                if (match.direction === 'l-shaped' && !bonusStarPlaced) {
+                    bonusType = 'bonus_star';
+                    bonusPos = match.intersection;
+                    bonusStarPlaced = true;
+                } else if (match.direction === 'horizontal' && !bonusStarPlaced) {
+                    bonusType = 'bonus_star';
+                    // Сортируем по столбцу и выбираем среднюю позицию
+                    const sortedPositions = match.positions.sort((a, b) => a.col - b.col);
+                    const middleIndex = Math.floor(match.length / 2);
+                    bonusPos = sortedPositions[middleIndex];
+                    bonusStarPlaced = true;
+                } else if (match.direction === 'vertical' && !bonusStarPlaced) {
+                    bonusType = 'bonus_star';
+                    // Сортируем по строке и выбираем среднюю позицию
+                    const sortedPositions = match.positions.sort((a, b) => a.row - b.row);
+                    const middleIndex = Math.floor(match.length / 2);
+                    bonusPos = sortedPositions[middleIndex];
+                    bonusStarPlaced = true;
+                }
             }
             match.positions.forEach(pos => {
                 const tile = state.board[pos.row][pos.col];

@@ -1,5 +1,6 @@
 import state from './state.js';
 import { updateTaskDisplay, updateScoreDisplay, showNotification } from './ui.js';
+import { initBoard } from './board.js';
 
 /**
  * Загружает текущую задачу из списка предопределённых или генерирует новую.
@@ -10,12 +11,18 @@ export function loadTask() {
         if (state.currentTaskIndex < state.predefinedTasks.length) {
             state.task = state.predefinedTasks[state.currentTaskIndex];
             state.movesLeft = state.task.moves;
-            console.log(`Loaded predefined task ${state.currentTaskIndex + 1}: Collect ${state.task.count} ${state.task.shape} in ${state.movesLeft} moves`);
+            // Обновляем selectedShapes на основе allowedShapes из текущей задачи
+            state.selectedShapes = state.task.allowedShapes || state.ALL_SHAPES;
+            // Обновляем selectedColors, чтобы соответствовать количеству фигур
+            state.selectedColors = state.ALL_COLORS.slice(0, state.selectedShapes.length);
+            console.log(`Loaded predefined task ${state.currentTaskIndex + 1}: Collect ${state.task.count} ${state.task.shape} in ${state.movesLeft} moves with shapes: ${state.selectedShapes.join(', ')}`);
         } else {
             generateNewTask();
         }
         state.collectedShapes = { [state.task.shape]: 0 };
         state.taskScore = 0;
+        // Перегенерируем игровое поле с новым набором фигур
+        initBoard();
         updateTaskDisplay(state.task, state.collectedShapes, state.movesLeft, state.shapeCanvases, state.selectedColors, state.selectedShapes);
         updateScoreDisplay(state.score, state.taskScore);
     } catch (e) {
@@ -28,15 +35,23 @@ export function loadTask() {
  */
 export function generateNewTask() {
     try {
-        const shapes = ['square', 'circle', 'triangle'];
+        // Определяем два возможных набора фигур для случайных задач
+        const shapeSets = [
+            ['square', 'circle', 'triangle', 'diamond'], // Набор 1
+            ['diamond', 'circle', 'pentagon'] // Набор 2
+        ];
+        const selectedShapeSet = shapeSets[Math.floor(Math.random() * shapeSets.length)];
+        state.selectedShapes = selectedShapeSet;
+        state.selectedColors = state.ALL_COLORS.slice(0, state.selectedShapes.length);
+        const shape = state.selectedShapes[Math.floor(Math.random() * state.selectedShapes.length)];
         state.task = {
-            shape: shapes[Math.floor(Math.random() * shapes.length)],
+            shape,
             count: Math.floor(Math.random() * 8) + 8 // 8–15
         };
         state.collectedShapes = { [state.task.shape]: 0 };
         state.movesLeft = Math.floor(Math.random() * 9) + 12; // 12–20
         state.taskScore = 0;
-        console.log(`New random task: Collect ${state.task.count} ${state.task.shape} in ${state.movesLeft} moves`);
+        console.log(`New random task: Collect ${state.task.count} ${state.task.shape} in ${state.movesLeft} moves with shapes: ${state.selectedShapes.join(', ')}`);
         if (typeof window.initBoard === 'function') {
             window.initBoard();
         }
